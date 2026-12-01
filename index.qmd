@@ -155,6 +155,7 @@ Se incorporaron las capas del límite de la cuenca hidrográfica del río Machá
 #| label: verificacion-capas-territoriales
 #| message: false
 #| warning: false
+#| results: hide
 
 # Resumen de las capas geográficas
 resumen_territorial <- tibble(
