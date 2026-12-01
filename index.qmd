@@ -715,7 +715,7 @@ knitr::kable(
 )
 ```
 
-### Mapa 2.Distribución de las tomas de agua por parroquia
+### Mapa 2. Distribución de las tomas de agua por parroquia
 
 ```{r}
 #| label: fig-mapa-tomas-parroquia
