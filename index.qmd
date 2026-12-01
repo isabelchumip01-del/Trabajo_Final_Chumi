@@ -1,0 +1,832 @@
+---
+title: "Factores que inciden en la representatividad de las mujeres para la toma de decisiones en la gestión del recurso hídrico."
+author: "Isabel Chumi"
+format:
+  html:
+    css: estilos.css
+date: "2026-11-30"
+lang: es
+toc: true
+embed-resources: true
+code-fold: true
+---
+# Resumen 
+
+El estudio analiza la participación de las mujeres en los espacios de representación y toma de decisiones de la Junta de Riego y Drenaje Machángara, considerando su distribución entre las tomas de agua, las percepciones de las personas usuarias y la dimensión territorial. Se utilizaron 262 encuestas recopiladas en 2024 y dos capas geográficas correspondientes al límite de la cuenca y a la división parroquial. Mediante R y sus paquetes de análisis estadístico y espacial, se realizó un análisis descriptivo y se elaboraron visualizaciones cartográficas y gráficas, integradas en un documento Quarto y una aplicación interactiva desarrollada en Shiny. Los resultados muestran que 19 de las 162 mujeres encuestadas (11,7 %) ocupaban cargos directivos. Además, en 13 de las 22 tomas de agua no se registró participación femenina en las directivas. En cuanto a las percepciones, el 72,1 % de las respuestas valoró como «Bastante» la participación de las mujeres. Territorialmente, las tomas se concentraron en las parroquias Chiquintad, Sinincay y Cuenca. Se concluye que la representación femenina presenta diferencias entre las tomas y que su análisis requiere considerar tanto la participación organizativa como las percepciones y el contexto territorial.
+
+# Palabras clave 
+
+participación de las mujeres; gobernanza del agua; gestión del agua; análisis espacial; Junta de Riego y Drenaje Machángara.
+
+# 1. Introducción
+
+La participación de las mujeres en la gestión de los recursos hídricos es un componente importante para avanzar hacia una gobernanza del agua más inclusiva. Sin embargo, su intervención en las actividades relacionadas con este recurso no siempre se refleja en iguales oportunidades de representación y participación en los espacios de toma de decisiones. Diversos estudios han señalado que las responsabilidades asignadas socialmente según el género influyen en las oportunidades de las mujeres para intervenir en la gestión colectiva del agua y acceder a cargos de liderazgo (*Burneo, 2011; Njie & Ndiaye, 2013*).
+
+En este contexto, el presente estudio analiza la participación y representatividad de las mujeres en la Junta de Riego y Drenaje Machángara, Ecuador. Para ello, utiliza información de ***262 encuestas aplicadas a usuarios y usuarias de la organización, recopiladas en el marco de la investigación de Chumi (2024)***. El análisis considera la participación en las directivas, las percepciones sobre la intervención de mujeres y hombres y los factores que limitan la participación femenina. Además, incorpora un componente espacial para examinar la distribución de las 22 tomas de agua en relación con las parroquias y el límite de la cuenca.
+
+A partir de estos componentes, se plantean las siguientes preguntas:
+
+1. ¿Cómo se manifiesta la participación de las mujeres en los espacios de representación y toma de decisiones de la Junta de Riego y Drenaje Machángara, y cómo se distribuye esta participación en las directivas según las tomas de agua?
+2. ¿Qué diferencias existen entre las valoraciones de las personas encuestadas sobre el nivel de participación de mujeres y hombres en la gestión del agua?
+3. ¿Cuáles son los principales factores que las personas encuestadas identifican como limitantes para la participación de las mujeres en los espacios de representación y toma de decisiones?
+4. ¿Cómo se distribuyen espacialmente las tomas de agua en relación con las parroquias y el límite de la cuenca del río Machángara?
+
+El objetivo es **analizar la participación y representatividad de las mujeres en la gestión del agua, considerando las condiciones de participación, las percepciones de género y la distribución territorial de las tomas de agua.**
+
+# 2. Datos y métodos
+## 2.1 Fuentes y características de los datos
+El análisis se desarrolló a partir de una base de datos de 262 encuestas aplicadas a usuarios y usuarias de la Junta de Riego y Drenaje Machángara, recopiladas en el marco de la investigación de Chumi (2024), titulada ***Factores que inciden en la representatividad de las mujeres para la toma de decisiones en la gestión del recurso hídrico***. La información se encuentra almacenada en formato CSV y contiene variables relacionadas con las características de las personas encuestadas, su participación en las directivas, los cargos desempeñados y sus percepciones sobre la participación de las mujeres en la gestión del agua. También incluye las coordenadas X e Y utilizadas para representar espacialmente las tomas de agua.
+
+Para el componente geográfico se utilizaron dos capas vectoriales en formato GeoPackage (GPKG), correspondientes al límite de la cuenca Machángara y a la división político-administrativa parroquial. La primera está conformada por una entidad de tipo polígono, mientras que la segunda contiene 13 entidades de tipo multipolígono correspondientes a las parroquias que intersectan el territorio de la cuenca. Ambas capas utilizan el sistema de referencia WGS 84 / UTM zona 17 Sur (EPSG:32717).
+
+La integración de estas fuentes permitió desarrollar un análisis descriptivo de la participación de las mujeres en la organización y complementar los resultados mediante la representación espacial de las tomas de agua y su relación con las unidades territoriales.
+
+## 2.2 Importación y preparación de los datos
+### 2.2.1 Carga de bibliotecas 
+Se utilizó tidyverse para manipular los datos, plotly para generar visualizaciones interactivas y sf para trabajar con información geográfica.
+
+```{r}
+#| label: carga_bibliotecas
+#| message: false
+#| warning: false
+
+library(tidyverse)
+library(plotly)
+library(sf)
+```
+
+### 2.2.2 Importación de los datos
+Los archivos se alojaron en un repositorio público de GitHub y se importaron directamente mediante URL. La base CSV se leyó con read_csv() y las capas GeoPackage con st_read() del paquete sf.
+
+```{r}
+#| label: importacion_datos
+#| message: false
+#| warning: false
+
+# Direcciones de los archivos en GitHub
+url_datos <- "https://raw.githubusercontent.com/isabelchumip01-del/Trabajo_Final_Chumi/main/Datos_Limpios_Machangara.csv"
+
+url_cuenca <- "https://raw.githubusercontent.com/isabelchumip01-del/Trabajo_Final_Chumi/main/cuenca_machangara.gpkg"
+
+url_parroquias <- "https://raw.githubusercontent.com/isabelchumip01-del/Trabajo_Final_Chumi/main/parroquias_cuenca.gpkg"
+
+# Importación de la base de encuestas
+Datos <- read_csv(url_datos, show_col_types = FALSE)
+
+# Importación de las capas geográficas
+Cuenca <- st_read(
+  paste0("/vsicurl/", url_cuenca),
+  quiet = TRUE
+)
+
+Parroquias <- st_read(
+  paste0("/vsicurl/", url_parroquias),
+  quiet = TRUE
+)
+```
+
+### 2.2.3 Preparación y exploración de los datos
+Se revisaron las dimensiones y los tipos de variables de la base de encuestas, así como el número de entidades, la geometría y el sistema de referencia de las capas geográficas.
+
+```{r}
+#| label: exploracion-inicial
+#| message: false
+#| warning: false
+#| results: hide
+
+# Dimensiones de la base de encuestas
+dim(Datos)
+
+# Estructura y tipos de variables
+glimpse(Datos)
+
+# Resumen de las capas geográficas
+resumen_capas <- tibble(
+  Capa = c("Cuenca Machángara", "Parroquias"),
+  Entidades = c(
+    nrow(Cuenca),
+    nrow(Parroquias)
+  ),
+  Geometria = c(
+    as.character(st_geometry_type(Cuenca)[1]),
+    as.character(st_geometry_type(Parroquias)[1])
+  ),
+  Sistema_referencia = c(
+    st_crs(Cuenca)$input,
+    st_crs(Parroquias)$input
+  )
+)
+
+resumen_capas
+```
+
+
+## 2.3 Preparación de los datos espaciales
+### 2.3.1 Construcción de la capa de puntos de las tomas de agua
+Las coordenadas X e Y de la base de encuestas se utilizaron para construir una capa espacial de 22 puntos, uno por cada toma de agua. Se asignó el sistema WGS 84 / UTM zona 17 Sur (EPSG:32717), compatible con las capas territoriales.
+
+```{r}
+#| label: construccion-puntos
+#| message: false
+#| warning: false
+#| results: hide
+
+# Selección de identificadores y coordenadas de las tomas
+Tomas <- Datos %>%
+  select(Toma, `Coordenadas X`, `Coordenadas Y`) %>%
+  distinct()
+
+# Conversión de la tabla a una capa espacial de puntos
+Tomas_sf <- st_as_sf(
+  Tomas,
+  coords = c("Coordenadas X", "Coordenadas Y"),
+  crs = 32717,
+  remove = FALSE
+)
+
+# Verificación de la cantidad de tomas
+nrow(Tomas_sf)
+```
+
+### 2.3.2 Incorporación de las capas territoriales
+Se incorporaron las capas del límite de la cuenca hidrográfica del río Machángara y de las parroquias que intersectan su territorio. Ambas estaban en formato GeoPackage y utilizaban el sistema WGS 84 / UTM zona 17 Sur (EPSG:32717), compatible con la capa de puntos.
+
+```{r}
+#| label: verificacion-capas-territoriales
+#| message: false
+#| warning: false
+
+# Resumen de las capas geográficas
+resumen_territorial <- tibble(
+  Capa = c("Cuenca Machángara", "Parroquias", "Tomas de agua"),
+  Entidades = c(
+    nrow(Cuenca),
+    nrow(Parroquias),
+    nrow(Tomas_sf)
+  ),
+  Geometria = c(
+    as.character(st_geometry_type(Cuenca)[1]),
+    as.character(st_geometry_type(Parroquias)[1]),
+    as.character(st_geometry_type(Tomas_sf)[1])
+  ),
+  CRS = c(
+    st_crs(Cuenca)$epsg,
+    st_crs(Parroquias)$epsg,
+    st_crs(Tomas_sf)$epsg
+  )
+)
+
+resumen_territorial
+```
+
+### 2.3.3 Relación espacial entre las tomas y las parroquias
+
+Se relacionaron espacialmente las 22 tomas con la división parroquial para describir su distribución territorial. La toma 26A se localiza fuera del límite de la cuenca, aunque dentro de la parroquia Cuenca.
+
+```{r}
+#| label: relacion-tomas-parroquias
+#| message: false
+#| warning: false
+#| results: hide
+
+# Relación espacial entre las tomas y las parroquias
+Tomas_Parroquias <- st_join(
+  Tomas_sf,
+  Parroquias %>% select(DPA_PARROQ, DPA_DESPAR)
+)
+
+# Obtener el código y nombre de la parroquia Cuenca
+parroquia_cuenca <- Parroquias %>%
+  st_drop_geometry() %>%
+  filter(str_to_upper(DPA_DESPAR) == "CUENCA") %>%
+  slice(1)
+
+# Completar la información de la toma 26A
+Tomas_Parroquias$DPA_PARROQ[
+  Tomas_Parroquias$Toma == "26A"
+] <- parroquia_cuenca$DPA_PARROQ[1]
+
+Tomas_Parroquias$DPA_DESPAR[
+  Tomas_Parroquias$Toma == "26A"
+] <- parroquia_cuenca$DPA_DESPAR[1]
+
+# Revisar la asignación territorial
+Tomas_Parroquias %>%
+  st_drop_geometry() %>%
+  select(Toma, DPA_PARROQ, DPA_DESPAR)
+
+```
+
+## 2.4 Aplicación interactiva desarrollada en Shiny
+
+Como complemento, se desarrolló en R la aplicación interactiva Mujeres y gobernanza del agua, publicada en Shinyapps.io. Permite explorar las 262 encuestas mediante un selector de toma y filtros de edad y nivel educativo. El selector actualiza el mapa, los indicadores, los gráficos de participación femenina y por edad, y la tabla resumen; los filtros de edad y educación modifican el gráfico de factores que limitan la participación. La aplicación reúne un mapa de las 22 tomas, indicadores, gráficos y una tabla para consultar los resultados.
+
+La aplicación se encuentra disponible en: [Mujeres y gobernanza del agua](https://isabelchumip.shinyapps.io/aplicacion/).
+
+```{r}
+#| label: fig-aplicacion-shiny
+#| fig-cap: "Vista general de la aplicación interactiva Mujeres y gobernanza del agua."
+#| message: false
+#| warning: false
+#| fig-width: 10
+#| fig-align: center
+
+knitr::include_graphics("captura_aplicacion.png")
+```
+
+# 3. Resultados
+## 3.1 Participación de las mujeres en los espacios de representación y toma de decisiones
+
+La participación de las mujeres en los espacios de representación de la Junta de Riego y Drenaje Machángara se examinó a partir de su presencia en las directivas y de los cargos que desempeñaban. De las 262 personas encuestadas, 162 fueron mujeres y 100 hombres. Entre las mujeres encuestadas, 19 reportaron ocupar un cargo directivo, lo que evidencia una participación limitada en estos espacios de representación.
+
+### Gráfico 1. Participación de las mujeres en las directivas
+
+```{r}
+#| label: fig-participacion-directiva
+#| message: false
+#| warning: false
+#| fig-cap: "Participación de las mujeres encuestadas en las directivas de la Junta de Riego y Drenaje Machángara. Fuente: elaboración propia a partir de Chumi (2024)."
+#| fig-width: 9
+#| fig-height: 5
+#| out-width: "100%"
+
+participacion_mujeres <- Datos %>%
+  filter(Sexo == "Femenino") %>%
+  count(Directiva) %>%
+  mutate(
+    Categoria = recode(
+      Directiva,
+      "Sí" = "Participa en directivas",
+      "No" = "No participa en directivas"
+    )
+  )
+
+ggplot(
+  participacion_mujeres,
+  aes(x = Categoria, y = n, fill = Categoria)
+) +
+  geom_col(show.legend = FALSE, width = 0.6) +
+  geom_text(aes(label = n), vjust = -0.4, size = 4) +
+  labs(
+    x = NULL,
+    y = "Número de mujeres"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.x = element_blank()
+  )
+```
+
+De las 162 mujeres encuestadas, 19 (11,7 %) señalaron ocupar cargos directivos, mientras que 143 (88,3 %) indicaron no participar en estos espacios. Estos resultados muestran una presencia limitada de las mujeres en las instancias formales de representación de la Junta.
+
+Nota: las frecuencias representan menciones de factores y no necesariamente el número de mujeres distintas.
+
+### Gráfico 2. Distribución de los cargos ocupados por las mujeres
+
+```{r}
+#| label: fig-cargos-directivas
+#| message: false
+#| warning: false
+#| fig-cap: "Distribución de los cargos directivos ocupados por las mujeres encuestadas. Fuente: elaboración propia a partir de Chumi (2024)."
+#| fig-width: 8
+#| fig-height: 5
+#| out-width: "85%"
+
+cargos_mujeres <- Datos %>%
+  filter(
+    Sexo == "Femenino",
+    Directiva == "Sí",
+    !is.na(Cargo_que_ocupa)
+  ) %>%
+  mutate(
+    Cargo_agrupado = case_when(
+      Cargo_que_ocupa %in% c("Secretaria", "Secretario") ~ "Secretaría",
+      Cargo_que_ocupa %in% c("Vocal", "Vocal III") ~ "Vocal",
+      TRUE ~ Cargo_que_ocupa
+    )
+  ) %>%
+  count(Cargo_agrupado, sort = TRUE)
+
+ggplot(
+  cargos_mujeres,
+  aes(
+    x = reorder(Cargo_agrupado, n),
+    y = n
+  )
+) +
+  geom_col(fill = "#4C8C85", width = 0.7) +
+  geom_text(aes(label = n), hjust = -0.3, size = 4) +
+  coord_flip() +
+  labs(
+    x = NULL,
+    y = "Número de mujeres"
+  ) +
+  expand_limits(y = max(cargos_mujeres$n) + 1) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.y = element_blank()
+  )
+```
+
+Los resultados muestran que la vicepresidencia fue el cargo más frecuente, con cinco mujeres, seguida de la secretaría, con cinco registros. La presidencia registró cuatro mujeres y la tesorería tres. Finalmente, dos mujeres reportaron desempeñarse como vocales. Estos resultados muestran la presencia femenina en diferentes funciones directivas, aunque su participación general en estos espacios continúa siendo reducida.
+
+Nota metodológica: el gráfico representa los cargos declarados por las mujeres encuestadas que indicaron pertenecer a una directiva; no representa necesariamente la totalidad de integrantes de las organizaciones.
+
+## 3.2 Distribución de la participación de las mujeres en las directivas según las tomas de agua
+
+Para examinar cómo se distribuye la representación femenina dentro de la Junta, se analizó la participación de las mujeres en las directivas según las tomas de agua. Se calculó el número de mujeres encuestadas en cada toma y la proporción que reportó ocupar cargos directivos. Esta comparación permite identificar diferencias territoriales en la representación de las mujeres dentro de la organización.
+
+### Tabla 1. Participación de las mujeres en las directivas según las tomas de agua
+
+```{r}
+#| label: tbl-participacion-tomas
+#| message: false
+#| warning: false
+
+resumen_tomas <- Datos %>%
+  filter(
+    Sexo == "Femenino",
+    !is.na(Toma),
+    !is.na(Directiva)
+  ) %>%
+  group_by(Toma) %>%
+  summarise(
+    Mujeres_encuestadas = n(),
+    Mujeres_directiva = sum(Directiva == "Sí"),
+    Mujeres_sin_directiva = sum(Directiva == "No"),
+    Porcentaje_participacion = round(
+      Mujeres_directiva / Mujeres_encuestadas * 100,
+      1
+    ),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    Toma = factor(
+      Toma,
+      levels = stringr::str_sort(
+        unique(as.character(Toma)),
+        numeric = TRUE
+      )
+    )
+  ) %>%
+  arrange(Toma)
+
+knitr::kable(
+  resumen_tomas %>%
+    mutate(Toma = as.character(Toma)),
+  col.names = c(
+    "Toma de agua",
+    "Mujeres encuestadas",
+    "Mujeres en directivas",
+    "Mujeres sin cargos",
+    "Participación (%)"
+  ),
+  caption = "Participación de las mujeres en las directivas según las tomas de agua."
+)
+```
+
+
+### Gráfico 3. Participación de las mujeres por toma
+
+```{r}
+#| label: fig-participacion-por-toma
+#| message: false
+#| warning: false
+#| fig-cap: "Porcentaje de mujeres encuestadas que reportaron ocupar cargos directivos, según la toma de agua. Fuente: Elaboración propia a partir de Chumi (2024)."
+#| fig-width: 10
+#| fig-height: 6
+
+grafico_tomas <- ggplot(
+  resumen_tomas,
+  aes(
+    x = Toma,
+    y = Porcentaje_participacion,
+    text = paste0(
+      "<b>Toma: </b>", Toma,
+      "<br><b>Mujeres encuestadas: </b>", Mujeres_encuestadas,
+      "<br><b>Mujeres en directivas: </b>", Mujeres_directiva,
+      "<br><b>Mujeres sin cargos: </b>", Mujeres_sin_directiva,
+      "<br><b>Participación: </b>", Porcentaje_participacion, "%"
+    )
+  )
+) +
+  geom_col(
+    fill = "#4C8C85",
+    width = 0.7
+  ) +
+  geom_text(
+    aes(label = paste0(Porcentaje_participacion, "%")),
+    vjust = -0.4,
+    size = 3
+  ) +
+  labs(
+    x = "Toma de agua",
+    y = "Mujeres en directivas (%)"
+  ) +
+  expand_limits(
+    y = max(resumen_tomas$Porcentaje_participacion) + 5
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1),
+    panel.grid.major.x = element_blank()
+  )
+
+plotly::ggplotly(
+  grafico_tomas,
+  tooltip = "text"
+)
+```
+Los resultados muestran diferencias en la participación de las mujeres en las directivas según las tomas de agua. De las 22 tomas analizadas, en 13 no se registraron mujeres ocupando cargos directivos. En las nueve restantes se identificó al menos una mujer con participación en estos espacios.
+
+La mayor proporción se registró en la toma 16, donde las cuatro mujeres encuestadas reportaron ocupar cargos directivos (100 %). Le siguen las tomas 11B (50 %), 8B (40 %), 26A (27,3 %) y 8A (25 %). En contraste, la toma 13A presentó el mayor número de mujeres en directivas, con cuatro registros, aunque estos representan el 14,8 % de las 27 mujeres encuestadas en esa toma.
+
+En conjunto, los resultados evidencian que la participación femenina presenta diferencias entre las tomas de agua. Sin embargo, los porcentajes deben interpretarse considerando el número de mujeres encuestadas en cada una, ya que algunos valores elevados corresponden a grupos pequeños.
+
+## 3.3 Valoraciones de las personas encuestadas sobre la participación de mujeres y hombres en la gestión del agua.
+
+Se analizaron las valoraciones de las personas encuestadas sobre el nivel de participación de mujeres y hombres en la gestión del agua. Para ello, se consideraron las categorías «Bastante», «Poco» y «Nulo» registradas para cada grupo, con el propósito de identificar diferencias en la percepción de su participación.
+
+### Gráfico 4: Nivel de participación de mujeres y hombres en la gestión del agua
+
+```{r}
+#| label: fig-percepciones
+#| message: false
+#| warning: false
+#| fig-cap: "Valoración de las personas encuestadas sobre el nivel de participación de mujeres y hombres en la gestión del agua. Fuente: elaboración propia a partir de Chumi (2024)."
+#| fig-width: 9
+#| fig-height: 6
+
+# Identificar las columnas de percepción
+columna_mujeres <- intersect(
+  c(
+    "Nivel_participación_mujeres",
+    "Nivel_particapación_mujeres"
+  ),
+  names(Datos)
+)[1]
+
+columna_hombres <- intersect(
+  c(
+    "Nivel_participación_hombres",
+    "Nivel_particapación_hombres"
+  ),
+  names(Datos)
+)[1]
+
+# Comprobar que las columnas existen
+if (is.na(columna_mujeres) || is.na(columna_hombres)) {
+  stop("No se encontraron las columnas de percepción. Revisa los nombres de las variables en Datos.")
+}
+
+# Construir la tabla de percepciones
+percepciones <- bind_rows(
+
+  Datos %>%
+    count(
+      Percepcion = .data[[columna_mujeres]]
+    ) %>%
+    mutate(
+      Grupo = "Participación de las mujeres"
+    ),
+
+  Datos %>%
+    count(
+      Percepcion = .data[[columna_hombres]]
+    ) %>%
+    mutate(
+      Grupo = "Participación de los hombres"
+    )
+
+) %>%
+  filter(!is.na(Percepcion)) %>%
+  group_by(Grupo) %>%
+  mutate(
+    Total = sum(n),
+    Porcentaje = round(n / Total * 100, 1)
+  ) %>%
+  ungroup()
+
+# Construir el gráfico
+grafico_percepciones <- ggplot(
+  percepciones,
+  aes(
+    x = Percepcion,
+    y = Porcentaje,
+    fill = Grupo,
+    text = paste0(
+      "<b>Valoración:</b> ", Percepcion,
+      "<br><b>Grupo valorado:</b> ", Grupo,
+      "<br><b>Frecuencia:</b> ", n,
+      "<br><b>Porcentaje:</b> ", Porcentaje, "%",
+      "<br><b>Total de respuestas:</b> ", Total
+    )
+  )
+) +
+  geom_col(
+    position = position_dodge(width = 0.75),
+    width = 0.65
+  ) +
+  labs(
+    x = "Nivel de participación valorado",
+    y = "Porcentaje de respuestas",
+    fill = "Grupo valorado"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.x = element_blank()
+  )
+
+plotly::ggplotly(
+  grafico_percepciones,
+  tooltip = "text"
+)
+```
+
+Las percepciones de las personas encuestadas muestran diferencias en la valoración de la participación de mujeres y hombres en la gestión del agua. Respecto a la participación femenina, predominó la categoría «Bastante», con 189 respuestas (72,1 %), mientras que el 25,2 % la calificó como «Poco» y el 2,7 % como «Nulo».
+
+En contraste, la participación masculina fue valorada principalmente como «Poco», con 170 respuestas (64,9 %). La categoría «Bastante» representó el 34,4 % y «Nulo» el 0,8 %.
+
+Esta comparación evidencia una diferencia en la percepción del nivel de participación de ambos grupos: mientras la mayoría considera que las mujeres participan bastante, la participación de los hombres es valorada con mayor frecuencia como poca. Estos resultados reflejan las percepciones de las personas encuestadas y no constituyen, por sí solos, una medición directa de la participación efectiva de cada grupo.
+
+## 3.4 Factores que limitan la participación de las mujeres en los espacios de representación y toma de decisiones
+
+Para identificar las principales limitaciones que enfrentan las mujeres en los espacios de representación y toma de decisiones de la Junta de Riego y Drenaje Machángara, se analizaron las respuestas de las 162 mujeres encuestadas. Debido a que podían señalar más de un factor, los resultados se presentan según la frecuencia de menciones.
+
+```{r}
+#| label: fig-factores-limitantes
+#| message: false
+#| warning: false
+#| fig-cap: "Principales factores que limitan la participación de las mujeres en los espacios de representación y toma de decisiones. Fuente: elaboración propia a partir de Chumi (2024)."
+#| fig-width: 10
+#| fig-height: 8
+#| out-width: "100%"
+
+# Identificar la variable de factores
+columna_factores <- intersect(
+  c(
+    "Factores_limintan_participación_mujeres",
+    "Factores_limitan_participación_mujeres"
+  ),
+  names(Datos)
+)[1]
+
+stopifnot(!is.na(columna_factores))
+
+# Procesar exclusivamente las respuestas de mujeres
+Datos_Factores <- Datos %>%
+  filter(Sexo == "Femenino") %>%
+  transmute(
+    factores = .data[[columna_factores]]
+  ) %>%
+  separate_rows(factores, sep = ",\\s*") %>%
+  mutate(
+    factores = stringr::str_squish(factores),
+    factores = stringr::str_to_sentence(factores)
+  ) %>%
+  filter(
+    !is.na(factores),
+    factores != "",
+    !stringr::str_to_lower(factores) %in% c(
+      "todas van",
+      "más mujeres participan",
+      "participan y expresan sus necesidades"
+    )
+  )
+
+# Calcular frecuencias
+factores_resumen <- Datos_Factores %>%
+  count(factores, sort = TRUE)
+
+# Representar los factores
+ggplot(
+  factores_resumen,
+  aes(
+    x = reorder(factores, n),
+    y = n
+  )
+) +
+  geom_col(fill = "#4C8C85", width = 0.7) +
+  geom_text(
+    aes(label = n),
+    hjust = -0.2,
+    size = 3.5
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    x = NULL,
+    y = "Frecuencia de menciones"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major.y = element_blank()
+  )
+```
+
+Las responsabilidades domésticas constituyen la principal limitación identificada, con 108 menciones, seguidas por las actividades realizadas fuera del hogar (53) y la falta de interés (52). También destacan la falta de convocatoria oportuna (48) y los horarios inconvenientes de las reuniones (29). Estos resultados muestran que las barreras combinan responsabilidades personales y familiares con aspectos organizativos de la Junta. Asimismo, las menciones relacionadas con el analfabetismo (28) y la dificultad para expresar opiniones (14) evidencian barreras educativas y de expresión que también pueden incidir en la participación de las mujeres.
+
+## 3.5 Distribución espacial de las tomas de agua y su relación con el territorio
+### 3.5.1 Distribución espacial de las tomas de agua
+Se elaboró un mapa para representar las 22 tomas de agua en relación con el límite de la cuenca del río Machángara y la división parroquial.
+
+### Mapa 1. Ubicación de las tomas de agua
+
+```{r}
+#| label: fig-mapa-ubicacion-tomas
+#| fig-cap: "Distribución espacial de las tomas de agua en relación con el límite de la cuenca Machángara y la división parroquial. Fuente: elaboración propia a partir de Chumi (2024) y de las capas territoriales facilitadas por IERSE."
+#| message: false
+#| warning: false
+#| fig-width: 9
+#| fig-height: 8
+
+ggplot() +
+  geom_sf(
+    data = Parroquias,
+    aes(fill = DPA_DESPAR),
+    color = "grey65",
+    linewidth = 0.3,
+    show.legend = FALSE
+  ) +
+  geom_sf(
+    data = Cuenca,
+    fill = NA,
+    color = "black",
+    linewidth = 0.8
+  ) +
+  geom_sf(
+    data = Tomas_Parroquias,
+    color = "#C0392B",
+    size = 2.5
+  ) +
+  geom_sf_text(
+    data = Tomas_Parroquias,
+    aes(label = Toma),
+    size = 2.7,
+    nudge_y = 100,
+    check_overlap = TRUE
+  ) +
+  labs(
+    x = "Coordenada Este (m)",
+    y = "Coordenada Norte (m)"
+  ) +
+  theme_minimal() +
+  theme(
+    panel.grid.major = element_line(
+      color = "grey85",
+      linewidth = 0.2
+    ),
+    axis.title = element_text(size = 9)
+  )
+```
+
+Se observa que las tomas se distribuyen en diferentes sectores del territorio de la cuenca del río Machángara. Esta representación permite reconocer la relación espacial entre los puntos de captación y el territorio de estudio, así como identificar situaciones particulares que deben considerarse al analizar la gestión del agua. La ubicación de la toma 26A evidencia la importancia de diferenciar los límites hidrográficos de las jurisdicciones político-administrativas.
+
+### 3.5.2 Distribución territorial de las tomas de agua por parroquia
+
+Se contabilizó el número de tomas asociado a cada parroquia para identificar las unidades territoriales donde se concentran los puntos de captación.
+### Tabla 2: Número de tomas por parroquia
+
+```{r}
+#| label: tbl-tomas-parroquia
+#| message: false
+#| warning: false
+
+conteo_tomas_parroquia <- Tomas_Parroquias %>%
+  st_drop_geometry() %>%
+  count(DPA_DESPAR, name = "Numero_tomas") %>%
+  right_join(
+    Parroquias %>%
+      st_drop_geometry() %>%
+      distinct(DPA_DESPAR),
+    by = "DPA_DESPAR"
+  ) %>%
+  mutate(
+    Numero_tomas = tidyr::replace_na(Numero_tomas, 0)
+  ) %>%
+  arrange(desc(Numero_tomas))
+
+knitr::kable(
+  conteo_tomas_parroquia,
+  col.names = c("Parroquia", "Número de tomas"),
+  align = c("l", "c")
+)
+```
+
+### Mapa 2.Distribución de las tomas de agua por parroquia
+
+```{r}
+#| label: fig-mapa-tomas-parroquia
+#| fig-cap: "Distribución de las tomas de agua por parroquia en la cuenca Machángara. Fuente: elaboración propia a partir de Chumi (2024) y las capas territoriales facilitadas por IERSE."
+#| message: false
+#| warning: false
+#| fig-width: 9
+#| fig-height: 8
+
+Parroquias_Mapa <- Parroquias %>%
+  left_join(
+    conteo_tomas_parroquia,
+    by = "DPA_DESPAR"
+  ) %>%
+  mutate(
+    Numero_tomas = tidyr::replace_na(
+      Numero_tomas,
+      0
+    )
+  )
+
+ggplot() +
+  geom_sf(
+    data = Parroquias_Mapa,
+    aes(fill = Numero_tomas),
+    color = "gray60",
+    linewidth = 0.3
+  ) +
+  geom_sf(
+    data = Cuenca,
+    fill = NA,
+    color = "black",
+    linewidth = 0.8
+  ) +
+  scale_fill_gradient(
+    low = "lightyellow",
+    high = "darkred",
+    name = "Número de tomas"
+  ) +
+  labs(
+    x = "Coordenada Este (m)",
+    y = "Coordenada Norte (m)"
+  ) +
+  coord_sf(expand = FALSE) +
+  theme_minimal()
+```
+
+La distribución territorial muestra una concentración de las tomas de agua en la parroquia Chiquintad, que registra 14 de las 22 tomas identificadas (63,6 %). Le sigue Sinincay, con cinco tomas (22,7 %), mientras que Cuenca presenta tres (13,6 %). En conjunto, estas tres parroquias reúnen la totalidad de los puntos de captación considerados en el análisis. Esta distribución evidencia una mayor concentración de tomas en Chiquintad respecto a las demás parroquias.
+
+# 4. Discusiones y Conclusiones
+## 4.1 Discusiones 
+
+Los resultados muestran que la participación de las mujeres en la Junta de Riego y Drenaje Machángara no se traduce necesariamente en una representación proporcional en los espacios formales de decisión. Aunque las mujeres constituyen el 61,8 % de las personas encuestadas, solamente 19 de las 162 mujeres consultadas (11,7 %) reportaron ocupar cargos directivos. Esta diferencia evidencia que la participación como usuarias de la organización no implica necesariamente el acceso a posiciones de liderazgo. Esta situación coincide con Hicks (2011), quien señala que los mecanismos de participación no siempre garantizan una representación equitativa de las mujeres, y con Beall y Todes (2004), quienes advierten que su presencia en los espacios organizativos puede coexistir con relaciones de poder que limitan su capacidad de intervención.
+
+La distribución de los cargos también permite reconocer diferencias en las responsabilidades asumidas por mujeres y hombres. Aunque las mujeres ocupan cargos como presidencias, vicepresidencias, secretarías y tesorerías, su presencia continúa siendo reducida y desigual entre las tomas de agua. En 13 de las 22 tomas analizadas no se registraron mujeres en las directivas. Esta situación refuerza la importancia de distinguir entre ocupar un cargo y ejercer una participación efectiva en la toma de decisiones. Como plantean Cleaver y Hamada (2010) y Hemson (2002), la incorporación de las mujeres a las estructuras organizativas no elimina por sí misma las relaciones de subordinación ni las barreras que condicionan su intervención en los procesos de gestión.
+
+En cuanto a las percepciones sobre la participación, el 72,1 % de las respuestas calificó como «Bastante» la participación de las mujeres, mientras que el 64,9 % consideró que la participación de los hombres era «Poco». Sin embargo, estos resultados deben interpretarse junto con la reducida proporción de mujeres que reportó ocupar cargos directivos. La diferencia sugiere que las personas encuestadas pueden reconocer la participación femenina en las actividades de la organización, aunque esta no se refleje en igual medida en los espacios formales de representación. Por tanto, resulta importante considerar que la participación en actividades comunitarias y la capacidad de incidir en las decisiones constituyen dimensiones relacionadas, pero no equivalentes.
+
+Respecto a los factores que limitan la participación femenina, destacan las actividades domésticas, las responsabilidades fuera del hogar, el desinterés y las dificultades asociadas con la convocatoria a reuniones. Estos resultados coinciden con los planteamientos de Bhandari y Grant (2009), Cleaver y Hamada (2010), Mandara et al. (2014) y Singh (2008), quienes identifican la carga de trabajo doméstico y las barreras socioculturales e institucionales entre los principales obstáculos para la participación de las mujeres en la gestión del agua. En particular, Singh (2008) distingue entre factores individuales, como la educación y la confianza, y factores institucionales vinculados con las normas sociales y la distribución desigual de las responsabilidades familiares. Esta perspectiva permite comprender que las limitaciones identificadas en Machángara no responden únicamente a decisiones individuales, sino también a condiciones sociales y organizativas que pueden restringir las oportunidades de participación.
+
+Finalmente, la distribución espacial evidencia que las 22 tomas analizadas se concentran principalmente en las parroquias Chiquintad, Sinincay y Cuenca. Esta información permite reconocer la dimensión territorial de la organización y contextualizar la distribución de sus tomas de agua. No obstante, la información disponible no permite establecer que la ubicación geográfica determine las oportunidades de participación de las mujeres. Por ello, el análisis espacial complementa los resultados sociales al situar territorialmente la infraestructura de riego, sin atribuir relaciones causales que no fueron evaluadas.
+
+## 4.2 Conclusiones 
+
+El análisis permitió identificar que la participación de las mujeres en la Junta de Riego y Drenaje Machángara no se refleja proporcionalmente en los espacios formales de representación y toma de decisiones. A pesar de constituir la mayoría de las personas encuestadas, su presencia en las directivas continúa siendo limitada y presenta diferencias entre las tomas de agua. Esto evidencia que la participación como usuarias de la organización no garantiza necesariamente el acceso a posiciones de liderazgo.
+
+Las percepciones de las personas encuestadas muestran una valoración más favorable de la participación de las mujeres que de la participación de los hombres. Sin embargo, esta apreciación debe distinguirse de la representación efectiva en las directivas, lo que pone de manifiesto la importancia de analizar la participación desde diferentes dimensiones y no únicamente desde su reconocimiento dentro de la organización.
+
+Entre los principales factores que condicionan la participación femenina destacan las responsabilidades domésticas y las actividades que las mujeres desarrollan fuera del hogar, junto con otras barreras sociales y organizativas. Estos elementos reflejan que las oportunidades de participación no dependen exclusivamente de la disposición individual, sino también de las condiciones familiares y comunitarias en las que se desarrolla la gestión del agua.
+
+Finalmente, el análisis espacial permitió reconocer la concentración de las tomas de agua en las parroquias Chiquintad, Sinincay y Cuenca, aportando una perspectiva territorial sobre la organización. En conjunto, los resultados muestran la importancia de fortalecer las condiciones de representación y liderazgo de las mujeres, promoviendo espacios de participación más equitativos dentro de la gestión comunitaria del agua.
+
+# 5. Limitaciones del estudio
+
+El estudio tiene un alcance descriptivo y se basa en 262 encuestas aplicadas durante 2024 a usuarios y usuarias de la Junta de Riego y Drenaje Machángara. Por ello, los resultados reflejan las condiciones y percepciones registradas durante el levantamiento de información, sin que necesariamente representen la situación actual de la organización.
+
+Asimismo, las respuestas sobre la participación de las mujeres y los factores que la condicionan corresponden a percepciones de las personas encuestadas. En consecuencia, permiten identificar tendencias y elementos relevantes para comprender esta problemática, pero no establecer relaciones causales. Finalmente, el análisis espacial se concentra en la ubicación de las tomas de agua y su distribución parroquial, sin abordar aspectos relacionados con los caudales, la disponibilidad hídrica o el funcionamiento de la infraestructura.
+
+# 6. Referencias bibliográficas
+Beall, J., & Todes, A. (2004). Gender and integrated area development projects: Lessons from Cato Manor, Durban. Cities, 21(4), 301-310. https://doi.org/10.1016/j.cities.2004.04.003
+
+Bhandari, B., & Grant, M. (2009). Strategic gender needs: The missing element in water supply projects of Nepal. Journal of Rural Development, 28, 199-207.
+
+Burneo, Z. (Coord.). (2011). Mujer rural: Cambios y persistencias en América Latina. Centro Peruano de Estudios Sociales (CEPES).
+
+Cleaver, F., & Hamada, K. (2010). «Good» water governance and gender equity: A troubled relationship. Gender & Development, 18, 27-41. https://doi.org/10.1080/13552071003599996
+
+Comité Nacional de Límites Internos. (2019). Organización territorial parroquial [Capa de información geográfica].
+
+Chumi, I. (2024). *Factores que inciden en la representatividad de las mujeres para la toma de decisiones en la gestión del recurso hídrico* [Datos brutos no publicados]. Universidad del Azuay.
+
+Hemson, D. (2002). «Women Are Weak When They Are Amongst Men»: Women’s Participation in Rural Water Committees in South Africa. Agenda: Empowering Women for Gender Equity, 52, 24-32. https://doi.org/10.2307/4066469
+
+Hicks, J. (2011). Strengthening women’s participation in local governance: Lessons and strategies. Community Development Journal, 46(Supplement 1), i36-i50. https://doi.org/10.1093/cdj/bsq048
+
+Instituto Geográfico Militar. (s. f.). *CH_Microcuencas: Microcuencas* [Conjunto de datos geográficos]. Geoportal del Instituto Geográfico Militar. http://www.geoportaligm.gob.ec:80/p_geoinformacion/wms?service=WFS&version=1.0.0&request=GetFeature&typeName=Clima_Hidrologia:CH_Microcuencas&outputFormat=SHAPE-ZIP 
+
+Mandara, C. G., & Niehof, A. (2017). Women and Rural Water Management: Token Representatives or Paving the Way to Power? 10(1).
+
+Mandara, C., Niehof, A., & Horst, H. (2014). Does women’s representation in local water management lead to better meeting women’s domestic water needs? International Journal of Social Sciences and Humanity Studies, 5.
+
+Njie, N.-I., & Ndiaye, T. (2013, 16 de octubre). Las mujeres y la ordenación de los recursos hídricos agrícolas: Un camino hacia la obtención de la igualdad entre los géneros. Crónica ONU. https://www.un.org/es/chronicle/article/las-mujeres-y-la-ordenacion-de-los-recursos-hidricos-agricolas-un-camino-hacia-la-obtencion-de-la 
+
+Singh, N. (2008). Equitable Gender Participation in Local Water Governance: An Insight into Institutional Paradoxes. Water Resources Management, 22(7), 925-942. https://doi.org/10.1007/s11269-007-9202-z
+
+Universidad del Azuay, Instituto de Estudios de Régimen Seccional del Ecuador. (2026). *Información territorial: Ecuador* [Visor geográfico]. https://gis.uazuay.edu.ec/visores/info-ecuador/
+
+# 7. Declaración de uso de asistentes de IA
+
+Para la elaboración de este trabajo utilice ChatGPT como herramienta de apoyo en el desarrollo y revisión del código en R y la resolución de errores de programación. También se empleó como apoyo para comprender y aplicar funciones de los paquetes tidyverse, ggplot2, ggplotly y sf, así como para desarrollar las visualizaciones y los procedimientos de análisis espacial.
+
+La asistencia de IA también se utilizó durante el desarrollo de la aplicación interactiva en Shiny, principalmente para revisar la estructura del código, resolver problemas de funcionamiento y ajustar elementos de presentación e interacción. Asimismo, contribuyó a mejorar la redacción y organización de algunas secciones del informe.
+
+La selección de los datos y variables, las decisiones metodológicas, la ejecución y verificación de los códigos, la revisión de los resultados y su interpretación fueron de mi autoria. Las sugerencias generadas mediante IA fueron revisadas y comprobadas antes de incorporarse al trabajo.
