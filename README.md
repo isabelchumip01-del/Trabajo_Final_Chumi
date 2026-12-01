@@ -2,33 +2,43 @@
 
 **Autora:** Isabel Chumi Pasato\
 **Curso:** PF-0953 Programación en R\
-**Periodo:** 2026-II
+**Periodo académico:** 2026-II
 
 ## Descripción del proyecto
 
 Este proyecto analiza la representatividad y participación de las mujeres en los espacios de dirección y toma de decisiones de la Junta de Riego y Drenaje Machángara, Ecuador.
 
-Mediante herramientas de programación en R, se realizó un análisis descriptivo de 262 encuestas y se incorporó información geográfica para examinar la distribución territorial de las tomas de agua y las características de la participación femenina.
-
-Como complemento del análisis, se desarrolló una aplicación web interactiva con Shiny que permite explorar los principales resultados mediante indicadores, gráficos, tablas y mapas.
+A partir de 262 encuestas y datos geográficos, se desarrolló un análisis descriptivo y espacial de la participación femenina. Como complemento, se creó una aplicación web interactiva con Shiny para explorar los principales resultados mediante indicadores, gráficos, tablas y mapas.
 
 ## Acceso al proyecto
 
-- **Aplicación Shiny:** <https://isabelchumip.shinyapps.io/aplicacion/>
-- **Documento de análisis Quarto:** <https://isabelchumip01-del.github.io/Trabajo_Final_Chumi/>
+- **Repositorio público de GitHub:** <https://github.com/isabelchumip01-del/Trabajo_Final_Chumi>
+- **Aplicación web Shiny:** <https://isabelchumip.shinyapps.io/aplicacion/>
+- **Documento computacional Quarto:** <https://isabelchumip01-del.github.io/Trabajo_Final_Chumi/>
 
 ## Estructura del repositorio
 
-- `aplicacion/`: contiene el código fuente de la aplicación Shiny (`app.R`).
-- `Datos_Limpios_Machangara.csv`: base de datos utilizada para el análisis.
-- `cuenca_machangara.gpkg`: capa geográfica del límite de la cuenca.
-- `parroquias_cuenca.gpkg`: capa geográfica de la división parroquial.
+- `README.md`: descripción general del proyecto y enlaces de acceso.
+- `aplicacion/app.R`: código fuente de la aplicación Shiny.
+- `index.qmd`: documento computacional elaborado con Quarto.
+- `index.html`: versión HTML del documento publicada mediante GitHub Pages.
+- `Datos_Limpios_Machangara.csv`: base de datos de las encuestas.
+- `cuenca_machangara.gpkg`: capa geográfica del límite de la cuenca Machángara.
+- `parroquias_cuenca.gpkg`: capa geográfica de la división político-administrativa parroquial.
+
+## Fuentes de datos
+
+La información estadística procede de las 262 encuestas recopiladas en el marco de la investigación de Chumi (2024), titulada *Factores que inciden en la representatividad de las mujeres para la toma de decisiones en la gestión del recurso hídrico*.
+
+La información geográfica, correspondiente al límite de la cuenca Machángara y a la división político-administrativa parroquial, fue proporcionada por el Instituto de Estudios de Régimen Seccional del Ecuador (IERSE), de la Universidad del Azuay.
 
 ## Herramientas utilizadas
 
 - R y RStudio.
 - Quarto.
 - Shiny.
-- Paquetes para análisis estadístico, visualización y análisis espacial.
+- Paquetes de R para análisis estadístico, visualización de datos y análisis espacial.
 
-**Fuente de información:** elaboración propia a partir de Chumi (2024).
+## Declaración de uso de inteligencia artificial
+
+Se utilizó ChatGPT como herramienta de apoyo durante el desarrollo del proyecto, principalmente para orientar la programación en R, resolver errores de código, organizar la estructura del documento y revisar la redacción. Los resultados, la interpretación de los datos y las decisiones metodológicas fueron revisados y validados por la autora, quien asume la responsabilidad del contenido final.
